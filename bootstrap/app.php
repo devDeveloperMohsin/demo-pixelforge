@@ -18,10 +18,13 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
-        // Trust the local ngrok agent so that X-Forwarded-Proto/Host are honoured.
-        // Without this, asset URLs (Vite, fonts) are generated as http:// and the
-        // HTTPS page blocks them as mixed content.
-        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+        // Trust forwarded headers from the terminating proxy (Laravel Cloud's
+        // load balancer, local ngrok, etc.). Without this, asset and Inertia
+        // URLs are generated as http:// on an https:// page — the browser then
+        // blocks them as mixed content, so login/logout and navigation appear
+        // to do nothing until a hard refresh. Laravel Cloud's docs require
+        // trusting all proxies; see "Application not generating HTTPS links".
+        $middleware->trustProxies(at: '*');
 
         $middleware->alias(['admin' => EnsureUserIsAdmin::class]);
 
